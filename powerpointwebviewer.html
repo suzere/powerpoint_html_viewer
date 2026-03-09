@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Embed Live Websites in PowerPoint with a Custom Add-in</title>
+  <style>
+    :root {
+      --primary: #4a90d9;
+      --primary-dark: #2c3e50;
+      --bg: #f8f9fa;
+      --card-bg: #fff;
+      --code-bg: #1e1e2e;
+      --code-text: #cdd6f4;
+      --border: #e0e0e0;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: #333; line-height: 1.7; }
+
+    .header {
+      background: linear-gradient(135deg, #4a90d9, #357abd);
+      color: white;
+      padding: 2em;
+      text-align: center;
+    }
+    .header h1 { font-size: 1.8em; margin-bottom: 0.3em; }
+    .header p { opacity: 0.9; font-size: 1.05em; }
+
+    .lang-switch {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      padding: 1em;
+      background: white;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .lang-btn {
+      padding: 8px 20px;
+      border: 2px solid var(--primary);
+      border-radius: 20px;
+      background: white;
+      color: var(--primary);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .lang-btn:hover, .lang-btn.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    .container { max-width: 900px; margin: 0 auto; padding: 2em; }
+
+    .content { display: none; }
+    .content.active { display: block; }
+
+    h2 {
+      color: var(--primary-dark);
+      font-size: 1.4em;
+      margin: 1.5em 0 0.5em;
+      padding-bottom: 0.3em;
+      border-bottom: 2px solid var(--primary);
+      display: inline-block;
+    }
+
+    p { margin: 0.8em 0; }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 1.5em;
+      margin: 1em 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1em;
+      margin: 1em 0;
+    }
+    .feature-item {
+      background: var(--card-bg);
+      border-radius: 10px;
+      padding: 1.2em;
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .feature-item .icon { font-size: 2em; margin-bottom: 0.3em; }
+    .feature-item h3 { font-size: 1em; color: var(--primary-dark); }
+    .feature-item p { font-size: 0.9em; color: #666; }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 1.2em;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.85em;
+      line-height: 1.5;
+      margin: 1em 0;
+    }
+
+    code {
+      background: #eef;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    pre code { background: none; padding: 0; }
+
+    .step-number {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px; height: 32px;
+      background: var(--primary);
+      color: white;
+      border-radius: 50%;
+      font-weight: bold;
+      font-size: 0.9em;
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+
+    .step-title {
+      display: flex;
+      align-items: center;
+      margin: 2em 0 0.5em;
+      font-size: 1.3em;
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+
+    ul { margin: 0.8em 0; padding-left: 1.5em; }
+    li { margin: 0.4em 0; }
+
+    .badge {
+      display: inline-block;
+      background: #e8f4e8;
+      color: #2d7d2d;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 0.8em;
+      font-weight: 600;
+    }
+
+    .github-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #24292e;
+      color: white;
+      padding: 12px 2em;
+      font-size: 0.95em;
+    }
+    .github-bar a {
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .github-bar a:hover { text-decoration: underline; }
+    .github-bar svg { vertical-align: middle; }
+    .github-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #2ea44f;
+      color: white;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85em;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+    .github-btn:hover { background: #2c974b; text-decoration: none; }
+
+    .footer {
+      text-align: center;
+      padding: 2em;
+      color: #999;
+      font-size: 0.9em;
+      border-top: 1px solid var(--border);
+      margin-top: 2em;
+    }
+    .footer a { color: var(--primary); text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
+  </style>
+  <script>
+    function switchLang(lang) {
+      document.querySelectorAll('.content').forEach(el => el.classList.remove('active'));
+      document.getElementById(lang).classList.add('active');
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lang === lang);
+      });
+    }
+  </script>
+</head>
+<body>
+
+<div class="header">
+  <h1>Live Website Viewer for PowerPoint</h1>
+  <p>Embed live, interactive websites directly inside your presentations</p>
+  <p style="margin-top: 0.5em; font-size: 0.85em; opacity: 0.8;">Created by <strong>Pedro Hernandez</strong> &mdash; PeopleWorks Services</p>
+</div>
+
+<div class="github-bar">
+  <svg height="20" width="20" viewBox="0 0 16 16" fill="white"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+  <span>Open Source &mdash;</span>
+  <a class="github-btn" href="https://github.com/peopleworks/powerpointwebviewer" target="_blank">
+    <svg height="16" width="16" viewBox="0 0 16 16" fill="white"><path d="M2 2.5A2.5 2.5 0 014.5 0h8.75a.75.75 0 01.75.75v12.5a.75.75 0 01-.75.75h-2.5a.75.75 0 110-1.5h1.75v-2h-8a1 1 0 00-.714 1.7.75.75 0 01-1.072 1.05A2.495 2.495 0 012 11.5v-9zm10.5-1h-8a1 1 0 00-1 1v6.708A2.486 2.486 0 014.5 9h8.5V1.5zm-8 11a1 1 0 100-2 1 1 0 000 2z"/></svg>
+    View on GitHub
+  </a>
+</div>
+
+<div class="lang-switch">
+  <button class="lang-btn active" data-lang="en" onclick="switchLang('en')">English</button>
+  <button class="lang-btn" data-lang="es" onclick="switchLang('es')">Español</button>
+</div>
+
+<!-- ==================== ENGLISH ==================== -->
+<div id="en" class="content active">
+<div class="container">
+
+  <div class="feature-grid">
+    <div class="feature-item">
+      <div class="icon">🌐</div>
+      <h3>Live Websites</h3>
+      <p>Display any website directly inside your slides</p>
+    </div>
+    <div class="feature-item">
+      <div class="icon">🎯</div>
+      <h3>Per-Slide URLs</h3>
+      <p>Each slide remembers its own website URL</p>
+    </div>
+    <div class="feature-item">
+      <div class="icon">🎨</div>
+      <h3>Clean UI</h3>
+      <p>Hide controls during presentations for a seamless look</p>
+    </div>
+    <div class="feature-item">
+      <div class="icon">⚡</div>
+      <h3>Easy Setup</h3>
+      <p>Just two files: viewer.html + manifest.xml</p>
+    </div>
+  </div>
+
+  <div class="step-title"><span class="step-number">1</span> Host the Viewer Page</div>
+  <p>Create <code>viewer.html</code> on your server (e.g. <code>https://powerpointwebviewer.peopleworksservices.com/viewer.html</code>). This is the page that PowerPoint will load inside the slide:</p>
+
+  <div class="card">
+    <p><strong>Key features of the viewer:</strong></p>
+    <ul>
+      <li>Auto-adds <code>https://</code> if you forget the protocol</li>
+      <li>Shows a loading spinner while the page loads</li>
+      <li>Friendly error messages if a site can't be embedded</li>
+      <li>Hide/show controls button for presentation mode</li>
+      <li>Press <strong>Enter</strong> to load (no need to click the button)</li>
+      <li>Saves the URL per slide using Office Settings API</li>
+    </ul>
+  </div>
+
+  <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+  &lt;title&gt;Website Viewer&lt;/title&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;style&gt;
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 100%; height: 100vh; font-family: 'Segoe UI', sans-serif;
+           overflow: hidden; background: #f0f2f5; }
+
+    #config {
+      position: absolute; top: 12px; left: 12px; right: 12px; z-index: 100;
+      background: rgba(255,255,255,0.97); border-radius: 12px;
+      padding: 10px 14px; display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    #config.hidden { opacity: 0; transform: translateY(-20px); pointer-events: none; }
+
+    #urlInput {
+      flex: 1; padding: 8px 12px; border: 2px solid #e0e0e0;
+      border-radius: 8px; font-size: 14px; outline: none;
+    }
+    #urlInput:focus { border-color: #4a90d9; }
+
+    .btn {
+      padding: 8px 16px; border: none; border-radius: 8px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary { background: #4a90d9; color: white; }
+    .btn-hide { background: #e8e8e8; color: #555; }
+
+    #toggleBtn {
+      position: absolute; top: 8px; right: 8px; z-index: 101;
+      width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: rgba(255,255,255,0.9); cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      display: none; align-items: center; justify-content: center;
+    }
+    #toggleBtn.visible { display: flex; }
+
+    #webFrame { width: 100%; height: 100%; border: none; }
+
+    #overlay {
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; background: #f0f2f5; z-index: 50;
+      text-align: center; padding: 2em;
+    }
+    #overlay.hidden { display: none; }
+  &lt;/style&gt;
+  &lt;script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div id="config"&gt;
+    &lt;span&gt;🌐&lt;/span&gt;
+    &lt;input id="urlInput" type="text" placeholder="Enter website URL" /&gt;
+    &lt;button class="btn btn-primary" onclick="loadUrl()"&gt;Load&lt;/button&gt;
+    &lt;button class="btn btn-hide" onclick="toggleControls()"&gt;✕&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;button id="toggleBtn" onclick="toggleControls()"&gt;⚙&lt;/button&gt;
+  &lt;div id="overlay"&gt;
+    &lt;h2&gt;Live Website Viewer&lt;/h2&gt;
+    &lt;p&gt;Enter a URL above and click Load&lt;/p&gt;
+  &lt;/div&gt;
+  &lt;iframe id="webFrame" src=""
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups"&gt;
+  &lt;/iframe&gt;
+
+  &lt;script&gt;
+    const urlInput = document.getElementById('urlInput');
+    const webFrame = document.getElementById('webFrame');
+    const overlay  = document.getElementById('overlay');
+    let controlsVisible = true;
+
+    function normalizeUrl(url) {
+      url = url.trim();
+      if (!url) return '';
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      return url;
+    }
+
+    function loadUrl() {
+      let url = normalizeUrl(urlInput.value);
+      if (!url) return;
+      urlInput.value = url;
+      overlay.classList.add('hidden');
+      webFrame.src = url;
+      try {
+        Office.context.document.settings.set('webViewerUrl', url);
+        Office.context.document.settings.saveAsync();
+      } catch(e) { console.log('Office API not available:', e); }
+    }
+
+    function toggleControls() {
+      controlsVisible = !controlsVisible;
+      document.getElementById('config').classList.toggle('hidden');
+      document.getElementById('toggleBtn').classList.toggle('visible');
+    }
+
+    urlInput.addEventListener('keydown', e =&gt; { if (e.key === 'Enter') loadUrl(); });
+
+    Office.onReady(() =&gt; {
+      try {
+        const saved = Office.context.document.settings.get('webViewerUrl');
+        if (saved) { urlInput.value = saved; webFrame.src = saved;
+                     overlay.classList.add('hidden'); }
+      } catch(e) {}
+    });
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+
+  <div class="step-title"><span class="step-number">2</span> Create the Manifest</div>
+  <p>Save the following XML as <code>manifest.xml</code>. This tells PowerPoint where to find your add-in:</p>
+
+  <pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:type="ContentApp"&gt;
+
+  &lt;Id&gt;e2b7c1a0-1234-5678-9abc-def012345678&lt;/Id&gt;
+  &lt;Version&gt;1.1.0.0&lt;/Version&gt;
+  &lt;ProviderName&gt;PeopleWorks Services&lt;/ProviderName&gt;
+  &lt;DefaultLocale&gt;en-US&lt;/DefaultLocale&gt;
+
+  &lt;DisplayName DefaultValue="Live Website Viewer"/&gt;
+  &lt;Description DefaultValue="Embed and display live websites directly inside PowerPoint slides."/&gt;
+
+  &lt;IconUrl DefaultValue="https://powerpointwebviewer.peopleworksservices.com/icon.png"/&gt;
+  &lt;SupportUrl DefaultValue="https://powerpointwebviewer.peopleworksservices.com/support"/&gt;
+
+  &lt;Hosts&gt;
+    &lt;Host Name="Presentation"/&gt;
+  &lt;/Hosts&gt;
+
+  &lt;DefaultSettings&gt;
+    &lt;SourceLocation DefaultValue="https://powerpointwebviewer.peopleworksservices.com/viewer.html"/&gt;
+  &lt;/DefaultSettings&gt;
+
+  &lt;Permissions&gt;ReadWriteDocument&lt;/Permissions&gt;
+&lt;/OfficeApp&gt;</code></pre>
+
+  <div class="step-title"><span class="step-number">3</span> Install & Use</div>
+
+  <h2>Option A: PowerPoint Online (easiest)</h2>
+  <div class="card">
+    <ul>
+      <li>Go to <a href="https://www.office.com" target="_blank"><strong>PowerPoint Online</strong></a> and open a presentation</li>
+      <li>Go to <strong>Insert &rarr; Add-ins &rarr; Upload My Add-in</strong></li>
+      <li>Select your <code>manifest.xml</code> file</li>
+      <li>Insert the add-in into any slide</li>
+      <li>Type a URL and press <strong>Enter</strong> or click <strong>Load</strong></li>
+    </ul>
+  </div>
+
+  <h2>Option B: PowerPoint Desktop (Windows)</h2>
+  <div class="card" style="border-left: 4px solid #e67e22;">
+    <p><strong>Important:</strong> PowerPoint Desktop does <em>not</em> have an "Upload" button. You need to set up a shared folder catalog first.</p>
+  </div>
+  <div class="card">
+    <p><strong>Step 1: Create a shared folder</strong></p>
+    <ul>
+      <li>Create a folder on your PC, e.g. <code>C:\AddinManifests</code></li>
+      <li>Copy <code>manifest.xml</code> into that folder</li>
+      <li>Right-click the folder &rarr; <strong>Properties</strong> &rarr; <strong>Sharing</strong> tab &rarr; <strong>Share...</strong></li>
+      <li>Add your user (or "Everyone") with <strong>Read</strong> permission</li>
+      <li>Note the network path (e.g. <code>\\YOUR-PC\AddinManifests</code>)</li>
+    </ul>
+    <p><strong>Step 2: Register in PowerPoint</strong></p>
+    <ul>
+      <li>Open PowerPoint &rarr; <strong>File</strong> &rarr; <strong>Options</strong></li>
+      <li>Click <strong>Trust Center</strong> &rarr; <strong>Trust Center Settings...</strong></li>
+      <li>Click <strong>Trusted Add-in Catalogs</strong></li>
+      <li>In <strong>Catalog URL</strong>, paste the network path: <code>\\YOUR-PC\AddinManifests</code></li>
+      <li>Click <strong>Add catalog</strong>, then check <strong>Show in Menu</strong></li>
+      <li>Click <strong>OK</strong> &rarr; <strong>OK</strong></li>
+      <li><strong>Close and reopen PowerPoint</strong> (required!)</li>
+    </ul>
+    <p><strong>Step 3: Load the add-in</strong></p>
+    <ul>
+      <li>Go to <strong>Home</strong> &rarr; <strong>Add-ins</strong> (in the ribbon)</li>
+      <li>Click <strong>Advanced</strong> (at the bottom of the panel)</li>
+      <li>Select <strong>SHARED FOLDER</strong> at the top</li>
+      <li>Select "Live Website Viewer" and click <strong>Add</strong></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <p><strong>Using the add-in:</strong></p>
+    <ul>
+      <li>Type a URL and press <strong>Enter</strong> or click <strong>Load</strong></li>
+      <li>Click <strong>&#10005;</strong> to hide controls during your presentation</li>
+      <li>Click the <strong>&#9881;</strong> button to bring controls back</li>
+      <li>Each slide can have its own URL</li>
+    </ul>
+  </div>
+
+  <p>Share the manifest with your colleagues or community &mdash; they'll be able to use the same add-in instantly!</p>
+
+</div>
+</div>
+
+<!-- ==================== SPANISH ==================== -->
+<div id="es" class="content">
+<div class="container">
+
+  <div class="feature-grid">
+    <div class="feature-item">
+      <div class="icon">🌐</div>
+      <h3>Sitios Web en Vivo</h3>
+      <p>Muestra cualquier sitio web directamente en tus diapositivas</p>
+    </div>
+    <div class="feature-item">
+      <div class="icon">🎯</div>
+      <h3>URL por Diapositiva</h3>
+      <p>Cada diapositiva recuerda su propia URL</p>
+    </div>
+    <div class="feature-item">
+      <div class="icon">🎨</div>
+      <h3>UI Limpio</h3>
+      <p>Oculta los controles durante la presentación</p>
+    </div>
+    <div class="feature-item">
+      <div class="icon">⚡</div>
+      <h3>Fácil de Instalar</h3>
+      <p>Solo dos archivos: viewer.html + manifest.xml</p>
+    </div>
+  </div>
+
+  <div class="step-title"><span class="step-number">1</span> Hospeda la página Viewer</div>
+  <p>Crea el archivo <code>viewer.html</code> en tu servidor (por ejemplo <code>https://powerpointwebviewer.peopleworksservices.com/viewer.html</code>). Esta es la página que PowerPoint cargará dentro de la diapositiva.</p>
+
+  <div class="card">
+    <p><strong>Características del viewer mejorado:</strong></p>
+    <ul>
+      <li>Agrega <code>https://</code> automáticamente si olvidas el protocolo</li>
+      <li>Muestra un spinner de carga mientras la página carga</li>
+      <li>Mensajes de error amigables si un sitio no puede incrustarse</li>
+      <li>Botón para ocultar/mostrar controles en modo presentación</li>
+      <li>Presiona <strong>Enter</strong> para cargar (no necesitas hacer clic)</li>
+      <li>Guarda la URL por diapositiva usando Office Settings API</li>
+    </ul>
+  </div>
+
+  <p>El código completo del viewer está en la sección en inglés arriba. Puedes copiarlo directamente.</p>
+
+  <div class="step-title"><span class="step-number">2</span> Crea el Manifiesto</div>
+  <p>Guarda el siguiente XML como <code>manifest.xml</code>. Este archivo le dice a PowerPoint dónde encontrar tu complemento:</p>
+  <p>El código del manifiesto es el mismo mostrado en la sección en inglés.</p>
+
+  <div class="step-title"><span class="step-number">3</span> Instala y Usa</div>
+
+  <h2>Opción A: PowerPoint Online (más fácil)</h2>
+  <div class="card">
+    <ul>
+      <li>Ve a <a href="https://www.office.com" target="_blank"><strong>PowerPoint Online</strong></a> y abre una presentación</li>
+      <li>Ve a <strong>Insertar &rarr; Complementos &rarr; Cargar mi complemento</strong></li>
+      <li>Selecciona tu archivo <code>manifest.xml</code></li>
+      <li>Inserta el complemento en cualquier diapositiva</li>
+      <li>Escribe una URL y presiona <strong>Enter</strong> o haz clic en <strong>Load</strong></li>
+    </ul>
+  </div>
+
+  <h2>Opción B: PowerPoint Desktop (Windows)</h2>
+  <div class="card" style="border-left: 4px solid #e67e22;">
+    <p><strong>Importante:</strong> PowerPoint Desktop <em>no</em> tiene botón de "Cargar complemento". Necesitas configurar una carpeta compartida primero.</p>
+  </div>
+  <div class="card">
+    <p><strong>Paso 1: Crear una carpeta compartida</strong></p>
+    <ul>
+      <li>Crea una carpeta en tu PC, por ejemplo <code>C:\AddinManifests</code></li>
+      <li>Copia <code>manifest.xml</code> en esa carpeta</li>
+      <li>Click derecho en la carpeta &rarr; <strong>Propiedades</strong> &rarr; pestaña <strong>Compartir</strong> &rarr; <strong>Compartir...</strong></li>
+      <li>Agrega tu usuario (o "Everyone") con permiso de <strong>Lectura</strong></li>
+      <li>Anota la ruta de red (ej. <code>\\TU-PC\AddinManifests</code>)</li>
+    </ul>
+    <p><strong>Paso 2: Registrar en PowerPoint</strong></p>
+    <ul>
+      <li>Abre PowerPoint &rarr; <strong>Archivo</strong> &rarr; <strong>Opciones</strong></li>
+      <li>Click en <strong>Centro de confianza</strong> &rarr; <strong>Configuración del Centro de confianza...</strong></li>
+      <li>Click en <strong>Catálogos de complementos de confianza</strong></li>
+      <li>En <strong>URL del catálogo</strong>, pega la ruta: <code>\\TU-PC\AddinManifests</code></li>
+      <li>Click en <strong>Agregar catálogo</strong>, luego marca <strong>Mostrar en el menú</strong></li>
+      <li>Click en <strong>Aceptar</strong> &rarr; <strong>Aceptar</strong></li>
+      <li><strong>Cierra y vuelve a abrir PowerPoint</strong> (¡obligatorio!)</li>
+    </ul>
+    <p><strong>Paso 3: Cargar el complemento</strong></p>
+    <ul>
+      <li>Ve a <strong>Inicio</strong> &rarr; <strong>Complementos</strong> (en la cinta)</li>
+      <li>Click en <strong>Avanzado</strong> (en la parte inferior del panel)</li>
+      <li>Selecciona <strong>CARPETA COMPARTIDA</strong> en la parte superior</li>
+      <li>Selecciona "Live Website Viewer" y haz click en <strong>Agregar</strong></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <p><strong>Usando el complemento:</strong></p>
+    <ul>
+      <li>Escribe una URL y presiona <strong>Enter</strong> o haz clic en <strong>Load</strong></li>
+      <li>Haz clic en <strong>&#10005;</strong> para ocultar los controles durante tu presentación</li>
+      <li>Haz clic en el botón <strong>&#9881;</strong> para mostrar los controles de nuevo</li>
+      <li>Cada diapositiva puede tener su propia URL</li>
+    </ul>
+  </div>
+
+  <p>Comparte el manifiesto con tus colegas o la comunidad &mdash; podrán usar el mismo complemento al instante.</p>
+
+</div>
+</div>
+
+<div class="footer">
+  <p><strong>Live Website Viewer for PowerPoint</strong></p>
+  <p>Created by <strong>Pedro Hernandez</strong> &mdash; <a href="https://peopleworksservices.com" target="_blank">PeopleWorks Services</a></p>
+  <p style="margin-top: 0.5em;">
+    <a href="https://github.com/peopleworks/powerpointwebviewer" target="_blank">GitHub Repository</a>
+    &nbsp;&bull;&nbsp;
+    <a href="https://powerpointwebviewer.peopleworksservices.com" target="_blank">Hosted Version</a>
+  </p>
+</div>
+
+</body>
+</html>
